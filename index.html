@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>價格卡排版 · 258民生雜糧行</title>
-<meta name="app-version" content="v1.7">
+<meta name="app-version" content="v1.8">
 <style>
   :root{
     --ink:#14231a;
@@ -345,7 +345,7 @@
   <div class="sl">
     <input id="s-pad" type="range" min="0" max="16" step="0.5" value="2">
   </div>
-  <label for="s-fs" style="margin-top:10px">品項字體大小（整張卡） <span id="v-fs">100%</span></label>
+  <label for="s-fs" style="margin-top:10px">品名字體大小（不影響價格） <span id="v-fs">100%</span></label>
   <div class="sl">
     <input id="s-fs" type="range" min="50" max="180" step="5" value="100">
   </div>
@@ -353,12 +353,12 @@
   <div class="sl">
     <input id="s-rot" type="range" min="-180" max="180" step="1" value="0">
   </div>
-  <p class="tiny">拉桿只調整選取中的那張卡，拉了立刻生效；「套用全部」會套到所有卡片。品名／價格／單位／產地規格這四欄改完，要按「更新」才會套用。</p>
+  <p class="tiny">拉桿只調整選取中的那張卡，拉了立刻生效；卡片長寬固定不變；字太大放不下時，只會縮放不下的那一塊（品名或價格），另一塊維持你設的大小。品名／價格／單位／產地規格這四欄改完，要按「更新」才會套用。</p>
 
   <h2>價格數字</h2>
-  <label for="s-pfs">價格文字大小 <span id="v-pfs">100%</span></label>
+  <label for="s-pfs">價格大小（不受品名字體影響） <span id="v-pfs">100%</span></label>
   <div class="sl">
-    <input id="s-pfs" type="range" min="40" max="260" step="5" value="100">
+    <input id="s-pfs" type="range" min="40" max="400" step="5" value="100">
   </div>
   <label for="s-px" style="margin-top:10px">左右位移 <span id="v-px">0 mm</span></label>
   <input id="s-px" type="range" min="-80" max="80" step="1" value="0">
@@ -375,7 +375,7 @@
 
   <h2>版本</h2>
   <p class="tiny" id="ver2" style="margin-top:0"></p>
-  <p class="tiny">v1.7　匯入可選「接在後面」或「覆蓋舊資料」；列印修正：在 Notion／預覽視窗／LINE 內建瀏覽器等不能列印的地方，按「列印」會提示並提供「用瀏覽器開啟」<br>v1.6　貼上文字框新增「放大／縮小」按鈕與行數顯示<br>v1.5　格內留白預設改為 2 mm（新卡片、回歸預設）<br>v1.4　拿掉「套用全部」「歸零」「歸位」，新增「回歸預設」與「匯出全部卡片」<br>v1.3　「套用全部」「店名全部」先跳出確認，套用後提示可復原<br>v1.2　復原／重做（Ctrl+Z／Ctrl+Y），並顯示版本號<br>v1.1　匯入卡片（可多次累加）<br>v1.0　基本版</p>
+  <p class="tiny">v1.8　品名字體和價格大小分開調，互不影響；字放不下時只縮放不下的那一塊（舊卡片自動換算，畫面不變）<br>v1.7　匯入可選「接在後面」或「覆蓋舊資料」；列印修正：在 Notion／預覽視窗／LINE 內建瀏覽器等不能列印的地方，按「列印」會提示並提供「用瀏覽器開啟」<br>v1.6　貼上文字框新增「放大／縮小」按鈕與行數顯示<br>v1.5　格內留白預設改為 2 mm（新卡片、回歸預設）<br>v1.4　拿掉「套用全部」「歸零」「歸位」，新增「回歸預設」與「匯出全部卡片」<br>v1.3　「套用全部」「店名全部」先跳出確認，套用後提示可復原<br>v1.2　復原／重做（Ctrl+Z／Ctrl+Y），並顯示版本號<br>v1.1　匯入卡片（可多次累加）<br>v1.0　基本版</p>
 </div>
 
 <div id="dlg" class="no-print"><div class="box"><p class="msg" id="dlg-msg"></p>
@@ -410,7 +410,7 @@
   var DESK=window.matchMedia('screen and (min-width:900px)');
 
   /* ===== 儲存 ===== */
-  var VERSION='v1.7', VDATE='2026-12-03';
+  var VERSION='v1.8', VDATE='2026-12-03';
 
   /* ===== 復原／重做（記在記憶體，重新整理頁面後會清空） ===== */
   var hist={undo:[],redo:[],cur:null,t:0,busy:false}, HMAX=80;
@@ -440,6 +440,11 @@
     track();
     try{ localStorage.setItem(KEY, JSON.stringify(state)); }
     catch(e){ /* 無痕模式或預覽環境不支援，忽略 */ }
+  }
+  // v1.8：舊卡片的價格大小原本是「品名字體 × 價格%」，換算成獨立的價格%，畫面不變
+  function migP(c){
+    if(c.pv===2) return;
+    c.pfs=Math.round((c.fs||100)*(c.pfs==null?100:c.pfs)/100); c.pv=2;
   }
   function load(){
     try{
@@ -594,18 +599,28 @@
 
     // 字放不下就自動縮小（量測時暫時讓每一頁都可排版）
     stage.classList.add('measuring');
+    state.cards.forEach(migP);
     state.cards.forEach(function(c){
-      var host=pgs[c.p]||pgs[0], af=1, el=null;
-      for(var t=0;t<18;t++){
-        el=buildCard(c,af); host.appendChild(el);
+      var host=pgs[c.p]||pgs[0], afN=1, afP=1, el=null;
+      for(var t=0;t<30;t++){
+        el=buildCard(c,afN,afP); host.appendChild(el);
         if(el.scrollHeight<=el.clientHeight+1 && el.scrollWidth<=el.clientWidth+1) break;
-        if(t<17){ host.removeChild(el); af*=0.9; }
+        if(t<29){
+          var nm=el.querySelector('.nm'), pr=el.querySelector('.pr');
+          var nmOver=nm && nm.scrollWidth>nm.clientWidth+1;
+          var prOver=pr && pr.parentNode && pr.scrollWidth>pr.parentNode.clientWidth+1;
+          host.removeChild(el);
+          if(nmOver && afN>0.2) afN*=0.9;
+          else if(prOver && afP>0.2) afP*=0.9;
+          else if(afN>0.6) afN*=0.9;      // 高度不夠：先縮品名
+          else afP*=0.9;
+        }
       }
-      decorate(el,c,af);
+      decorate(el,c,afN);
     });
     stage.classList.remove('measuring');
 
-    function buildCard(c,af){
+    function buildCard(c,af,afP){
       var k=(c.fs||100)/100*af, pad=(c.pad==null?8:c.pad);
       var el=document.createElement('div');
       el.className='card'+(c.sale?' sale':'')+(state.crop?' crop':'')+(c.id===selId?' sel':'');
@@ -620,7 +635,7 @@
       nm.className='nm'; nm.style.fontSize=(13*k)+'mm'; nm.textContent=c.name||'品名';
 
       var mid=document.createElement('div'); mid.className='mid';
-      var pk=k*((c.pfs==null?100:c.pfs)/100);
+      var pk=((c.pfs==null?100:c.pfs)/100)*(afP==null?1:afP);   // v1.8：價格大小獨立，不跟品名字體連動
       var pr=document.createElement('div'); pr.className='pr';
       pr.style.transform='translate('+(c.px||0)+'mm,'+(c.py||0)+'mm)';
       if(c.id===selId){ pr.dataset.act='price'; pr.classList.add('movable'); }
@@ -1075,6 +1090,7 @@
               w:clamp(num(o.w,g.w),25,AW), h:clamp(num(o.h,g.h),25,AH),
               rot:0, pad:num(o.pad,+S.pad.value), fs:num(o.fs,+S.fs.value), keep:num(o.keep,0) };
       if(o.pfs!=null) c.pfs=num(o.pfs,100);
+      if(o.pv===2){ c.pv=2; if(c.pfs==null) c.pfs=100; }
       if(o.px) c.px=num(o.px,0);
       if(o.py) c.py=num(o.py,0);
       var s=findSlot(c.w,c.h,null);
