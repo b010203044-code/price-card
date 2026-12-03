@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>價格卡排版 · 258民生雜糧行</title>
-<meta name="app-version" content="v2.0">
+<meta name="app-version" content="v2.0.1">
 <style>
   :root{
     --ink:#14231a;
@@ -386,7 +386,7 @@
 
   <h2>版本</h2>
   <p class="tiny" id="ver2" style="margin-top:0"></p>
-  <p class="tiny">v2.0　調整區重新分成「整張紙／格子／品名／價格」四區；品名可上下左右移動（拉桿或直接拖）<br>v1.9　新增「字放不下時自動縮小」開關；關掉後字照你設的大小，超出卡片會顯示紅框提醒（紅框不會印出）<br>v1.8.2　品名字體上限 180% → 300%；高度不夠時只縮比較高的那一塊（價格太大不再把品名擠小）<br>v1.8.1　修正橫式卡片價格太大時會蓋住品名<br>v1.8　品名字體和價格大小分開調，互不影響；字放不下時只縮放不下的那一塊（舊卡片自動換算，畫面不變）<br>v1.7　匯入可選「接在後面」或「覆蓋舊資料」；列印修正：在 Notion／預覽視窗／LINE 內建瀏覽器等不能列印的地方，按「列印」會提示並提供「用瀏覽器開啟」<br>v1.6　貼上文字框新增「放大／縮小」按鈕與行數顯示<br>v1.5　格內留白預設改為 2 mm（新卡片、回歸預設）<br>v1.4　拿掉「套用全部」「歸零」「歸位」，新增「回歸預設」與「匯出全部卡片」<br>v1.3　「套用全部」「店名全部」先跳出確認，套用後提示可復原<br>v1.2　復原／重做（Ctrl+Z／Ctrl+Y），並顯示版本號<br>v1.1　匯入卡片（可多次累加）<br>v1.0　基本版</p>
+  <p class="tiny">v2.0.1　列印定住螢幕排版：品名一行就固定一行、橫式價格欄寬固定，避免印出來換行或跑位<br>v2.0　調整區重新分成「整張紙／格子／品名／價格」四區；品名可上下左右移動（拉桿或直接拖）<br>v1.9　新增「字放不下時自動縮小」開關；關掉後字照你設的大小，超出卡片會顯示紅框提醒（紅框不會印出）<br>v1.8.2　品名字體上限 180% → 300%；高度不夠時只縮比較高的那一塊（價格太大不再把品名擠小）<br>v1.8.1　修正橫式卡片價格太大時會蓋住品名<br>v1.8　品名字體和價格大小分開調，互不影響；字放不下時只縮放不下的那一塊（舊卡片自動換算，畫面不變）<br>v1.7　匯入可選「接在後面」或「覆蓋舊資料」；列印修正：在 Notion／預覽視窗／LINE 內建瀏覽器等不能列印的地方，按「列印」會提示並提供「用瀏覽器開啟」<br>v1.6　貼上文字框新增「放大／縮小」按鈕與行數顯示<br>v1.5　格內留白預設改為 2 mm（新卡片、回歸預設）<br>v1.4　拿掉「套用全部」「歸零」「歸位」，新增「回歸預設」與「匯出全部卡片」<br>v1.3　「套用全部」「店名全部」先跳出確認，套用後提示可復原<br>v1.2　復原／重做（Ctrl+Z／Ctrl+Y），並顯示版本號<br>v1.1　匯入卡片（可多次累加）<br>v1.0　基本版</p>
 </div>
 
 <div id="dlg" class="no-print"><div class="box"><p class="msg" id="dlg-msg"></p>
@@ -421,7 +421,7 @@
   var DESK=window.matchMedia('screen and (min-width:900px)');
 
   /* ===== 儲存 ===== */
-  var VERSION='v2.0', VDATE='2026-12-03';
+  var VERSION='v2.0.1', VDATE='2026-12-03';
 
   /* ===== 復原／重做（記在記憶體，重新整理頁面後會清空） ===== */
   var hist={undo:[],redo:[],cur:null,t:0,busy:false}, HMAX=80;
@@ -622,7 +622,7 @@
            (n0&&n0.scrollWidth>n0.clientWidth+1) || (p0&&p0.parentNode&&p0.scrollWidth>p0.parentNode.clientWidth+1)){
           el.classList.add('over'); overN++;
         }
-        decorate(el,c,1); return;
+        freeze(el,c); decorate(el,c,1); return;
       }
       for(var t=0;t<30;t++){
         el=buildCard(c,afN,afP); host.appendChild(el);
@@ -646,12 +646,25 @@
           }
         }
       }
-      decorate(el,c,afN);
+      freeze(el,c); decorate(el,c,afN);
     });
     stage.classList.remove('measuring');
     var om=document.getElementById('over-msg');
     if(om){ om.style.display=overN?'':'none'; om.textContent=overN?('有 '+overN+' 張卡的字超出卡片（紅框），列印時超出的部分會被切掉。'):''; }
 
+    // v2.0.1：把螢幕上排好的結果「定住」，列印時字寬有些微差異也不會重新換行或擠位
+    function freeze(el,c){
+      var nm=el.querySelector('.nm');
+      if(nm){
+        var fpx=parseFloat(getComputedStyle(nm).fontSize)||1;
+        if(nm.scrollHeight < fpx*1.08*1.6 && (c.name||'').indexOf('\n')<0) nm.style.whiteSpace='nowrap';   // 螢幕上是一行 → 列印也一行
+      }
+      if((c.layout||'v')==='h'){
+        var rt=el.querySelector('.rightcol');
+        if(rt){ var w=rt.offsetWidth/PXMM; rt.style.flex='0 0 '+(w*1.02).toFixed(2)+'mm'; rt.style.minWidth='0'; }
+      }
+      var pr=el.querySelector('.pr'); if(pr) pr.style.whiteSpace='nowrap';
+    }
     function buildCard(c,af,afP){
       var k=(c.fs||100)/100*af, pad=(c.pad==null?8:c.pad);
       var el=document.createElement('div');
