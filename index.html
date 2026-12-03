@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>價格卡排版 · 258民生雜糧行</title>
-<meta name="app-version" content="v1.5">
+<meta name="app-version" content="v1.7">
 <style>
   :root{
     --ink:#14231a;
@@ -72,11 +72,12 @@
   #pager .pg-del{color:#b33;border-color:#e0a5a5}
   #pager .hist{background:#fff;border-color:#9bb5a0}
   #pager button:disabled{opacity:.35}
-  #dlg{position:fixed;inset:0;background:rgba(20,35,26,.45);display:none;align-items:center;justify-content:center;z-index:9999;padding:20px}
-  #dlg.on{display:flex}
-  #dlg .box{background:#fff;border-radius:14px;max-width:360px;width:100%;padding:18px 18px 14px;box-shadow:0 10px 40px rgba(0,0,0,.3)}
-  #dlg .msg{font-size:16px;line-height:1.5;color:var(--ink);margin:0 0 14px;white-space:pre-line}
-  #dlg .row2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  #dlg,#pdlg{position:fixed;inset:0;background:rgba(20,35,26,.45);display:none;align-items:center;justify-content:center;z-index:9999;padding:20px}
+  #dlg.on,#pdlg.on{display:flex}
+  #dlg .box,#pdlg .box{background:#fff;border-radius:14px;max-width:360px;width:100%;padding:18px 18px 14px;box-shadow:0 10px 40px rgba(0,0,0,.3)}
+  #dlg .msg,#pdlg .msg{font-size:16px;line-height:1.5;color:var(--ink);margin:0 0 14px;white-space:pre-line}
+  #pdlg a.b-main{display:flex;align-items:center;justify-content:center;text-decoration:none;font-size:14px;font-weight:700;border-radius:9px;padding:11px 12px}
+  #dlg .row2,#pdlg .row2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
   #toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:#fff;font-size:14px;
     padding:10px 16px;border-radius:22px;z-index:9998;opacity:0;pointer-events:none;transition:opacity .2s;max-width:90vw;text-align:center}
   #toast.on{opacity:.95}
@@ -302,7 +303,11 @@
   </div>
 
   <h2>匯入卡片</h2>
-  <p class="tiny" style="margin-top:0">可以匯入很多次：每次都接在現有卡片後面（先匯入 A 再匯入 B，結果是 A＋B），不會覆蓋。</p>
+  <p class="tiny" style="margin-top:0">「接在後面」：先匯入 A 再匯入 B，結果是 A＋B。「覆蓋舊資料」：先清掉現有卡片，只留這次匯入的（會先問你；匯入完自動切回「接在後面」）。</p>
+  <div class="chk" style="gap:16px;flex-wrap:wrap" role="radiogroup" aria-label="匯入方式">
+    <label class="chk" style="margin:0"><input type="radio" name="impmode" id="imp-append" value="append" checked>接在後面</label>
+    <label class="chk" style="margin:0;color:#b33"><input type="radio" name="impmode" id="imp-over" value="over">覆蓋舊資料</label>
+  </div>
   <div class="btns">
     <button id="b-imp-file">選檔匯入（.json／.txt）</button>
     <button class="b-warn" id="b-imp-undo">復原上次匯入</button>
@@ -310,7 +315,7 @@
     <button id="b-exp-copy">複製全部卡片資料</button>
   </div>
   <input id="f-impfile" type="file" accept=".json,.txt,.csv,application/json,text/plain" style="display:none">
-  <label for="f-imptext" style="margin-top:10px">或貼上文字（一行一張：品名,價格,單位）</label>
+  <div style="display:flex;align-items:flex-end;justify-content:space-between;gap:8px;margin-top:10px"><label for="f-imptext" style="margin:0">或貼上文字（一行一張：品名,價格,單位）<span id="imp-lines" style="color:#6d7a72;font-weight:400"></span></label><button type="button" id="b-imp-zoom" style="flex:none;padding:6px 12px;font-size:14px">⤢ 放大</button></div>
   <textarea id="f-imptext" rows="4" placeholder="金針菇,20,/包&#10;日本\n山藥,80,/包&#10;三包空心菜,59,,,特價"
     style="width:100%;padding:10px 11px;font-size:16px;border:1px solid var(--line);border-radius:8px;background:#fff;font-family:inherit;resize:vertical"></textarea>
   <div class="btns" style="margin-top:8px">
@@ -370,11 +375,12 @@
 
   <h2>版本</h2>
   <p class="tiny" id="ver2" style="margin-top:0"></p>
-  <p class="tiny">v1.5　格內留白預設改為 2 mm（新卡片、回歸預設）<br>v1.4　拿掉「套用全部」「歸零」「歸位」，新增「回歸預設」與「匯出全部卡片」<br>v1.3　「套用全部」「店名全部」先跳出確認，套用後提示可復原<br>v1.2　復原／重做（Ctrl+Z／Ctrl+Y），並顯示版本號<br>v1.1　匯入卡片（可多次累加）<br>v1.0　基本版</p>
+  <p class="tiny">v1.7　匯入可選「接在後面」或「覆蓋舊資料」；列印修正：在 Notion／預覽視窗／LINE 內建瀏覽器等不能列印的地方，按「列印」會提示並提供「用瀏覽器開啟」<br>v1.6　貼上文字框新增「放大／縮小」按鈕與行數顯示<br>v1.5　格內留白預設改為 2 mm（新卡片、回歸預設）<br>v1.4　拿掉「套用全部」「歸零」「歸位」，新增「回歸預設」與「匯出全部卡片」<br>v1.3　「套用全部」「店名全部」先跳出確認，套用後提示可復原<br>v1.2　復原／重做（Ctrl+Z／Ctrl+Y），並顯示版本號<br>v1.1　匯入卡片（可多次累加）<br>v1.0　基本版</p>
 </div>
 
 <div id="dlg" class="no-print"><div class="box"><p class="msg" id="dlg-msg"></p>
   <div class="row2"><button id="dlg-no">取消</button><button class="b-main" id="dlg-yes">確定套用</button></div></div></div>
+<div id="pdlg" class="no-print"><div class="box"><p class="msg" id="pdlg-msg"></p><div class="row2"><button id="pdlg-no">關閉</button><a class="b-main" id="pdlg-open" target="_blank" rel="noopener">用瀏覽器開啟</a></div></div></div>
 <div id="toast" class="no-print"></div>
 
 <script>
@@ -404,7 +410,7 @@
   var DESK=window.matchMedia('screen and (min-width:900px)');
 
   /* ===== 儲存 ===== */
-  var VERSION='v1.5', VDATE='2026-10-17';
+  var VERSION='v1.7', VDATE='2026-12-03';
 
   /* ===== 復原／重做（記在記憶體，重新整理頁面後會清空） ===== */
   var hist={undo:[],redo:[],cur:null,t:0,busy:false}, HMAX=80;
@@ -857,7 +863,47 @@
     var c2=sel(); if(c2){ fillForm(c2); curP=c2.p; } else curP=0;
     render();
   };
-  document.getElementById('b-print').onclick=function(){ window.print(); };
+
+  /* ===== 列印（v1.7）：偵測不能列印的環境並提示 ===== */
+  (function(){
+    var URL0='https://b010203044-code.github.io/price-card/';
+    var pd=document.getElementById('pdlg'), pm=document.getElementById('pdlg-msg'), po=document.getElementById('pdlg-open');
+    function showP(msg,href,label){
+      pm.textContent=msg;
+      if(href){ po.style.display=''; po.href=href; po.textContent=label||'用瀏覽器開啟'; } else po.style.display='none';
+      pd.classList.add('on');
+    }
+    document.getElementById('pdlg-no').onclick=function(){ pd.classList.remove('on'); };
+    pd.addEventListener('click',function(e){ if(e.target===pd) pd.classList.remove('on'); });
+    po.addEventListener('click',function(){ pd.classList.remove('on'); });
+    var fired=false;
+    window.addEventListener('beforeprint',function(){ fired=true; });
+    if(window.matchMedia){ try{ window.matchMedia('print').addListener(function(m){ if(m.matches) fired=true; }); }catch(e){} }
+    var inFrame=false; try{ inFrame=window.self!==window.top; }catch(e){ inFrame=true; }
+    var ua=navigator.userAgent||'';
+    var inApp=/\bLine\/|FBAN|FBAV|FB_IAB|Instagram|MicroMessenger/i.test(ua);
+    var isLine=/\bLine\//i.test(ua);
+    document.getElementById('b-print').onclick=function(){
+      if(!state.cards.length){ toast('目前沒有卡片可以列印'); return; }
+      if(inFrame){
+        showP('這個畫面是嵌在別的頁面裡（例如 Notion 或預覽視窗），瀏覽器不允許從這裡列印。\n\n請按下方按鈕，用瀏覽器開新分頁再按「列印」。卡片資料要在同一個瀏覽器才會在。',URL0,'開新分頁');
+        return;
+      }
+      if(inApp){
+        var href=isLine?(URL0+'?openExternalBrowser=1'):URL0;
+        showP('你現在是在 '+(isLine?'LINE':'App')+' 的內建瀏覽器，它不支援列印。\n\n請按下方按鈕改用 Chrome／Edge 開啟。'+(isLine?'':'\n（若按了沒反應：點右上角「⋯」→「用瀏覽器開啟」）')+'\n\n注意：換瀏覽器後卡片資料不會跟過去，請先用「匯出全部卡片」備份，再到新瀏覽器匯入。',href,'用瀏覽器開啟');
+        return;
+      }
+      fired=false;
+      var t0=Date.now();
+      try{ window.print(); }catch(e){ fired=false; }
+      setTimeout(function(){
+        if(fired) return;
+        showP('瀏覽器沒有打開列印畫面。\n\n可以改用：\n・電腦：按 Ctrl+P（Mac 是 ⌘+P）\n・手機 Chrome／Edge：右上角「⋮」→「分享」→「列印」\n\n列印設定：縮放 100%（實際大小）、邊界「無」、勾選「背景圖形」。',null);
+      },Date.now()-t0>1500?100:1200);
+    };
+  })();
+
 
   S.pad.oninput=function(){ syncSliders(); var c=sel(); if(c){ c.pad=+S.pad.value; render(); } };
   S.fs.oninput =function(){ syncSliders(); var c=sel(); if(c){ c.fs=+S.fs.value; render(); } };
@@ -992,7 +1038,7 @@
   F.crop.onchange=function(){ state.crop=F.crop.checked; render(); };
 
   /* ===== 匯入（累加：每次都接在現有卡片後面，不覆蓋） ===== */
-  var lastImport=[], importCell=null;
+  var lastImport=[], importCell=null, lastImportPrev=null;
   function num(v,d){ v=parseFloat(v); return isNaN(v)?d:v; }
   function parseImport(text){
     text=String(text||'').replace(/^﻿/,'').trim();
@@ -1044,24 +1090,46 @@
     return added.length;
   }
   var impMsg=document.getElementById('impmsg');
-  function doImport(text){
+  function doImport(text,after){
     var list; importCell=null;
     try{ list=parseImport(text); }
     catch(e){ impMsg.textContent='讀不懂這份資料（格式不對），沒有匯入任何卡片。'; return; }
-    // 這台裝置還沒設定過卡片規格時，沿用匯入檔的規格（讓「自動排整齊」不會變回預設大卡）
-    if(importCell && !(state.cell&&state.cell.w)){
-      state.cell={w:+importCell.w,h:+importCell.h,keep:+(importCell.keep||0)}; markGrid();
+    list=(list||[]).filter(function(o){ return o && typeof o==='object'; });
+    if(!list.length){ impMsg.textContent='沒有可匯入的卡片。'; return; }
+    var over=document.getElementById('imp-over').checked, oldN=state.cards.length, cellIn=importCell;
+    function go(){
+      var prev=over?JSON.stringify({cards:state.cards,pages:state.pages}):null;
+      if(over){ state.cards=[]; state.pages=1; selId=null; }
+      importCell=cellIn;
+      // 這台裝置還沒設定過卡片規格時，沿用匯入檔的規格（讓「自動排整齊」不會變回預設大卡）
+      if(importCell && !(state.cell&&state.cell.w)){
+        state.cell={w:+importCell.w,h:+importCell.h,keep:+(importCell.keep||0)}; markGrid();
+      }
+      var n=importCards(list);
+      if(over && !n && prev){ var o=JSON.parse(prev); state.cards=o.cards; state.pages=o.pages; render(); }
+      lastImportPrev=(over&&n)?prev:null;
+      if(over){ document.getElementById('imp-append').checked=true; }
+      impMsg.textContent = n
+        ? (over?'已覆蓋：清掉舊的 '+oldN+' 張，匯入 '+n+' 張':'已匯入 '+n+' 張')+'，現在共 '+state.cards.length+' 張（'+pageCount()+' 頁）。'+(over?'按「復原上次匯入」可拿回舊卡片。':'再匯入一份會接在後面。')
+        : '沒有可匯入的卡片。';
+      if(after) after(n);
     }
-    var n=importCards(list);
-    impMsg.textContent = n
-      ? '已匯入 '+n+' 張，現在共 '+state.cards.length+' 張（'+pageCount()+' 頁）。再匯入一份會接在後面。'
-      : '沒有可匯入的卡片。';
+    if(over && oldN){
+      ask('要覆蓋舊資料嗎？\n\n現有 '+oldN+' 張卡片會被清掉，換成這次匯入的 '+list.length+' 張。\n\n建議先按「匯出全部卡片」備份。覆蓋後可按「復原上次匯入」或上方「↶ 復原」拿回來。',go,'確定覆蓋');
+    } else go();
   }
+  (function(){
+    var ta=document.getElementById('f-imptext'), zb=document.getElementById('b-imp-zoom'), ln=document.getElementById('imp-lines'), big=false;
+    function cnt(){ var n=ta.value.split('\n').filter(function(x){return x.trim();}).length; ln.textContent=n?('　共 '+n+' 行'):''; }
+    zb.onclick=function(){ big=!big; ta.style.height=big?'70vh':''; zb.textContent=big?'⤡ 縮小':'⤢ 放大'; if(big) ta.scrollIntoView({block:'start',behavior:'smooth'}); };
+    ta.addEventListener('input',cnt); cnt();
+    var _v=Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype,'value');
+    Object.defineProperty(ta,'value',{get:function(){return _v.get.call(this);},set:function(x){_v.set.call(this,x);cnt();}});
+  })();
   document.getElementById('b-imp-text').onclick=function(){
     var ta=document.getElementById('f-imptext');
     if(!ta.value.trim()){ impMsg.textContent='請先貼上文字。'; return; }
-    doImport(ta.value);
-    if(lastImport.length) ta.value='';
+    doImport(ta.value,function(n){ if(n) ta.value=''; });
   };
   var impFile=document.getElementById('f-impfile');
   document.getElementById('b-imp-file').onclick=function(){ impFile.click(); };
@@ -1075,6 +1143,11 @@
   };
   document.getElementById('b-imp-undo').onclick=function(){
     if(!lastImport.length){ impMsg.textContent='沒有可復原的匯入。'; return; }
+    if(lastImportPrev){
+      var o=JSON.parse(lastImportPrev); state.cards=o.cards; state.pages=o.pages;
+      lastImport=[]; lastImportPrev=null; selId=null; setDirty(false); curP=0; render();
+      impMsg.textContent='已復原覆蓋前的資料，現在共 '+state.cards.length+' 張。'; return;
+    }
     var gone={}; lastImport.forEach(function(id){ gone[id]=1; });
     var before=state.cards.length;
     state.cards=state.cards.filter(function(c){ return !gone[c.id]; });
@@ -1125,7 +1198,7 @@
   }
   var dlg=document.getElementById('dlg'), dlgMsg=document.getElementById('dlg-msg'), dlgYes=document.getElementById('dlg-yes'), dlgNo=document.getElementById('dlg-no');
   var dlgFn=null;
-  function ask(msg,fn){ dlgMsg.textContent=msg; dlgFn=fn; dlg.classList.add('on'); }
+  function ask(msg,fn,yes){ dlgMsg.textContent=msg; dlgFn=fn; dlgYes.textContent=yes||'確定套用'; dlg.classList.add('on'); }
   function closeDlg(){ dlg.classList.remove('on'); dlgFn=null; }
   dlgNo.onclick=closeDlg;
   dlg.addEventListener('click',function(e){ if(e.target===dlg) closeDlg(); });
