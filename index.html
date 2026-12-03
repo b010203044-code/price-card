@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>價格卡排版 · 258民生雜糧行</title>
-<meta name="app-version" content="v1.8">
+<meta name="app-version" content="v1.9">
 <style>
   :root{
     --ink:#14231a;
@@ -97,6 +97,7 @@
     display:flex;flex-direction:column;justify-content:space-between;
     touch-action:none;cursor:move;
   }
+  .card.over{box-shadow:inset 0 0 0 1.2mm rgba(211,47,47,.75)}
   .card.crop{outline:0.3mm dashed #9aa39c;outline-offset:-0.15mm}
   .card.sale{background:#fff;color:#111}
   .card .badge{
@@ -208,7 +209,7 @@
 
   @media print{
     .no-print{display:none!important}
-    .sel{box-shadow:none!important}
+    .sel,.card.over{box-shadow:none!important}
     .card .pr.movable{outline:none!important}
     html,body{height:auto!important;overflow:visible!important}
     body{background:#fff;display:block!important}
@@ -347,7 +348,7 @@
   </div>
   <label for="s-fs" style="margin-top:10px">品名字體大小（不影響價格） <span id="v-fs">100%</span></label>
   <div class="sl">
-    <input id="s-fs" type="range" min="50" max="180" step="5" value="100">
+    <input id="s-fs" type="range" min="50" max="300" step="5" value="100">
   </div>
   <label for="s-rot" style="margin-top:10px">旋轉角度 <span id="v-rot">0°</span></label>
   <div class="sl">
@@ -371,11 +372,13 @@
   <h2>整體設定</h2>
   <div class="fld"><label for="f-shop">卡片下方店名</label><input id="f-shop" type="text" value="258民生雜糧行"></div>
   <label class="chk"><input id="f-crop" type="checkbox" checked>列印裁切虛線</label>
+  <label class="chk"><input id="f-autofit" type="checkbox" checked>字放不下時自動縮小</label>
+  <p class="tiny" id="over-msg" style="color:#b33;display:none"></p>
   <p class="tiny">淡綠虛線是 3mm 安全邊，只在螢幕顯示，不會印出。資料自動存在這台裝置。</p>
 
   <h2>版本</h2>
   <p class="tiny" id="ver2" style="margin-top:0"></p>
-  <p class="tiny">v1.8　品名字體和價格大小分開調，互不影響；字放不下時只縮放不下的那一塊（舊卡片自動換算，畫面不變）<br>v1.7　匯入可選「接在後面」或「覆蓋舊資料」；列印修正：在 Notion／預覽視窗／LINE 內建瀏覽器等不能列印的地方，按「列印」會提示並提供「用瀏覽器開啟」<br>v1.6　貼上文字框新增「放大／縮小」按鈕與行數顯示<br>v1.5　格內留白預設改為 2 mm（新卡片、回歸預設）<br>v1.4　拿掉「套用全部」「歸零」「歸位」，新增「回歸預設」與「匯出全部卡片」<br>v1.3　「套用全部」「店名全部」先跳出確認，套用後提示可復原<br>v1.2　復原／重做（Ctrl+Z／Ctrl+Y），並顯示版本號<br>v1.1　匯入卡片（可多次累加）<br>v1.0　基本版</p>
+  <p class="tiny">v1.9　新增「字放不下時自動縮小」開關；關掉後字照你設的大小，超出卡片會顯示紅框提醒（紅框不會印出）<br>v1.8.2　品名字體上限 180% → 300%；高度不夠時只縮比較高的那一塊（價格太大不再把品名擠小）<br>v1.8.1　修正橫式卡片價格太大時會蓋住品名<br>v1.8　品名字體和價格大小分開調，互不影響；字放不下時只縮放不下的那一塊（舊卡片自動換算，畫面不變）<br>v1.7　匯入可選「接在後面」或「覆蓋舊資料」；列印修正：在 Notion／預覽視窗／LINE 內建瀏覽器等不能列印的地方，按「列印」會提示並提供「用瀏覽器開啟」<br>v1.6　貼上文字框新增「放大／縮小」按鈕與行數顯示<br>v1.5　格內留白預設改為 2 mm（新卡片、回歸預設）<br>v1.4　拿掉「套用全部」「歸零」「歸位」，新增「回歸預設」與「匯出全部卡片」<br>v1.3　「套用全部」「店名全部」先跳出確認，套用後提示可復原<br>v1.2　復原／重做（Ctrl+Z／Ctrl+Y），並顯示版本號<br>v1.1　匯入卡片（可多次累加）<br>v1.0　基本版</p>
 </div>
 
 <div id="dlg" class="no-print"><div class="box"><p class="msg" id="dlg-msg"></p>
@@ -410,12 +413,12 @@
   var DESK=window.matchMedia('screen and (min-width:900px)');
 
   /* ===== 儲存 ===== */
-  var VERSION='v1.8', VDATE='2026-12-03';
+  var VERSION='v1.9', VDATE='2026-12-03';
 
   /* ===== 復原／重做（記在記憶體，重新整理頁面後會清空） ===== */
   var hist={undo:[],redo:[],cur:null,t:0,busy:false}, HMAX=80;
   function snap(){
-    return JSON.stringify({cards:state.cards,shop:state.shop,crop:state.crop,cell:state.cell,
+    return JSON.stringify({cards:state.cards,shop:state.shop,crop:state.crop,autofit:state.autofit,cell:state.cell,
                            layout:state.layout,pages:state.pages,seq:state.seq});
   }
   function updHist(){
@@ -455,6 +458,7 @@
         state.cards=o.cards;
         state.shop=o.shop||state.shop;
         state.crop=(o.crop!==false);
+        state.autofit=(o.autofit!==false);
         state.seq=o.seq||(state.cards.length+1);
         if(o.cell&&o.cell.w) state.cell=o.cell;
         else if(o.grid&&o.grid.c) state.cell={w:AW/o.grid.c,h:AH/o.grid.r};
@@ -600,25 +604,41 @@
     // 字放不下就自動縮小（量測時暫時讓每一頁都可排版）
     stage.classList.add('measuring');
     state.cards.forEach(migP);
+    var overN=0;
     state.cards.forEach(function(c){
       var host=pgs[c.p]||pgs[0], afN=1, afP=1, el=null;
+      if(state.autofit===false){
+        el=buildCard(c,1,1); host.appendChild(el);
+        var n0=el.querySelector('.nm'), p0=el.querySelector('.pr');
+        if(el.scrollHeight>el.clientHeight+1 || el.scrollWidth>el.clientWidth+1 ||
+           (n0&&n0.scrollWidth>n0.clientWidth+1) || (p0&&p0.parentNode&&p0.scrollWidth>p0.parentNode.clientWidth+1)){
+          el.classList.add('over'); overN++;
+        }
+        decorate(el,c,1); return;
+      }
       for(var t=0;t<30;t++){
         el=buildCard(c,afN,afP); host.appendChild(el);
-        if(el.scrollHeight<=el.clientHeight+1 && el.scrollWidth<=el.clientWidth+1) break;
+        var nm=el.querySelector('.nm'), pr=el.querySelector('.pr');
+        var nmOver=nm && nm.scrollWidth>nm.clientWidth+1;
+        var prOver=pr && pr.parentNode && pr.scrollWidth>pr.parentNode.clientWidth+1;
+        if(el.scrollHeight<=el.clientHeight+1 && el.scrollWidth<=el.clientWidth+1 && !nmOver && !prOver) break;
         if(t<29){
-          var nm=el.querySelector('.nm'), pr=el.querySelector('.pr');
-          var nmOver=nm && nm.scrollWidth>nm.clientWidth+1;
-          var prOver=pr && pr.parentNode && pr.scrollWidth>pr.parentNode.clientWidth+1;
           host.removeChild(el);
-          if(nmOver && afN>0.2) afN*=0.9;
+          if(nmOver && (c.layout||'v')==='h' && afP>0.3) afP*=0.9;   // 橫式：價格太大把品名擠爆 → 先縮價格
+          else if(nmOver && afN>0.2) afN*=0.9;
           else if(prOver && afP>0.2) afP*=0.9;
-          else if(afN>0.6) afN*=0.9;      // 高度不夠：先縮品名
-          else afP*=0.9;
+          else {                          // 高度不夠：縮比較高的那一塊
+            var lf=el.querySelector('.left')||nm, hN=lf?lf.scrollHeight:0, hP=pr?pr.scrollHeight:0;
+            if((c.layout||'v')==='h'){ if(hP>=hN && afP>0.2) afP*=0.9; else if(afN>0.2) afN*=0.9; else afP*=0.9; }
+            else { if((hP>=nm.scrollHeight && afP>0.2) || afN<=0.2) afP*=0.9; else afN*=0.9; }
+          }
         }
       }
       decorate(el,c,afN);
     });
     stage.classList.remove('measuring');
+    var om=document.getElementById('over-msg');
+    if(om){ om.style.display=overN?'':'none'; om.textContent=overN?('有 '+overN+' 張卡的字超出卡片（紅框），列印時超出的部分會被切掉。'):''; }
 
     function buildCard(c,af,afP){
       var k=(c.fs||100)/100*af, pad=(c.pad==null?8:c.pad);
@@ -1051,6 +1071,8 @@
 
   F.shop.oninput=function(){ state.shop=F.shop.value; render(); };
   F.crop.onchange=function(){ state.crop=F.crop.checked; render(); };
+  var FA=document.getElementById('f-autofit'); FA.checked=(state.autofit!==false);
+  FA.onchange=function(){ state.autofit=FA.checked; render(); };
 
   /* ===== 匯入（累加：每次都接在現有卡片後面，不覆蓋） ===== */
   var lastImport=[], importCell=null, lastImportPrev=null;
@@ -1177,7 +1199,7 @@
   /* ===== 復原／重做：按鈕與快速鍵 ===== */
   function restoreSnap(sn){
     var o=JSON.parse(sn);
-    state.cards=o.cards; state.shop=o.shop; state.crop=o.crop; state.cell=o.cell;
+    state.cards=o.cards; state.shop=o.shop; state.crop=o.crop; state.autofit=(o.autofit!==false); state.cell=o.cell; document.getElementById('f-autofit').checked=state.autofit;
     state.layout=o.layout; state.pages=o.pages; state.seq=Math.max(state.seq,o.seq||0);
     selId=null; setDirty(false);
     F.shop.value=state.shop; F.crop.checked=state.crop;
@@ -1275,7 +1297,7 @@
 
   /* ===== 啟動 ===== */
   load();
-  F.shop.value=state.shop; F.crop.checked=state.crop;
+  F.shop.value=state.shop; F.crop.checked=state.crop; document.getElementById('f-autofit').checked=(state.autofit!==false);
   if(!state.cards.length){
     [['高麗菜','45','/顆','雲林西螺 · 1.2kg↑',false],
      ['珍珠芭樂','89','/斤','燕巢 · 特級大顆',true]].forEach(function(a,i){
